@@ -364,22 +364,26 @@ export async function seedInitialNayaGramSetup(): Promise<void> {
       });
     }
 
-    batch.set(doc(db, 'announcements', 'welcome_v42690'), {
-      titleEn: 'NayaGram v4.26.90 NG is now live',
-      titleBn: 'NayaGram v4.26.90 NG এখন লাইভ',
-      bodyEn:
-        'Voice Studio upgrades, refined NayaGram Hub controls, and faster message handling are ready for all users.',
-      bodyBn:
-        'ভয়েস স্টুডিওর নতুন উন্নয়ন, উন্নত NayaGram Hub কন্ট্রোল এবং দ্রুততর চ্যাট অভিজ্ঞতা এখন সবার জন্য প্রস্তুত।',
-      ctaLabelEn: 'View Release Notes',
-      ctaLabelBn: 'রিলিজ নোট দেখুন',
-      ctaUrl: 'https://github.com/NayaGramPlatform/NayaGramAndroid/releases',
-      priority: 'important',
-      active: true,
-      createdBy: uid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const welcomeRef = doc(db, 'announcements', 'welcome_v42690');
+    const existingWelcome = await getDoc(welcomeRef);
+    if (!existingWelcome.exists()) {
+      batch.set(welcomeRef, {
+        titleEn: 'NayaGram v4.26.90 NG is now live',
+        titleBn: 'NayaGram v4.26.90 NG এখন লাইভ',
+        bodyEn:
+          'Voice Studio upgrades, refined NayaGram Hub controls, and faster message handling are ready for all users.',
+        bodyBn:
+          'ভয়েস স্টুডিওর নতুন উন্নয়ন, উন্নত NayaGram Hub কন্ট্রোল এবং দ্রুততর চ্যাট অভিজ্ঞতা এখন সবার জন্য প্রস্তুত।',
+        ctaLabelEn: 'View Release Notes',
+        ctaLabelBn: 'রিলিজ নোট দেখুন',
+        ctaUrl: 'https://github.com/NayaGramPlatform/NayaGramAndroid/releases',
+        priority: 'important',
+        active: true,
+        createdBy: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
 
     await batch.commit();
   } catch (error) {

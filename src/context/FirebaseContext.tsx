@@ -87,7 +87,19 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (!msg.includes('popup-closed-by-user')) {
+      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+        return;
+      }
+      if (msg.includes('auth/unauthorized-domain')) {
+        const host = window.location.hostname;
+        setAuthError(
+          `এই ডোমেইনটি (${host}) এখনো Firebase Authorized Domains-এ যুক্ত করা হয়নি। Firebase Console → Authentication → Settings → Authorized domains-এ "${host}" যোগ করুন, অথবা AI Studio প্রিভিউ লিংক থেকে সাইন ইন করুন।`
+        );
+      } else if (msg.includes('auth/popup-blocked')) {
+        setAuthError(
+          'ব্রাউজার পপ-আপ ব্লক করেছে। অনুগ্রহ করে Brave/Chrome-এ এই সাইটের জন্য Pop-ups অনুমোদন করে আবার চেষ্টা করুন।'
+        );
+      } else {
         setAuthError(msg);
       }
     } finally {

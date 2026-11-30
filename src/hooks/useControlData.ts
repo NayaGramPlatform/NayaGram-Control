@@ -41,6 +41,7 @@ export function useControlData(): ControlDataState {
 
   useEffect(() => {
     if (!authReady) return;
+    setFirestoreError(null);
 
     const unsubs: Unsubscribe[] = [];
     let resolvedCount = 0;
