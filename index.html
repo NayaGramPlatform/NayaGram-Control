@@ -1,18 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="bn">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NayaGram Control Center — Official Platform Dashboard</title>
+    <title>NayaGram Control Center</title>
     <meta
       name="description"
-      content="Official NayaGram Platform Control Center for remote feature flags, bilingual in-app announcements, Android release policies, and community feedback."
+      content="Official admin control center for NayaGram Android: remote feature switches, announcements, version policies, and community feedback."
     />
-    <meta property="og:title" content="NayaGram Control Center — Official Platform Dashboard" />
+    <meta property="og:title" content="NayaGram Control Center" />
     <meta
       property="og:description"
-      content="Remote feature management, release orchestration, official announcements, and privacy-safe platform analytics for NayaGram Android."
+      content="Official admin control center for NayaGram Android: remote feature switches, announcements, version policies, and community feedback."
     />
+    <link rel="icon" type="image/png" href="./ng-logo.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ng_control_theme_v2');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,7 +33,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600/20 selection:text-blue-700 dark:selection:text-blue-300">
+  <body class="bg-[#F6F8FC] text-slate-900 dark:bg-[#070B16] dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -6,6 +6,7 @@ export type AnnouncementPriority = 'normal' | 'important' | 'critical';
 export type FeedbackType = 'feature' | 'bug' | 'improvement';
 export type FeedbackVisibility = 'public' | 'private';
 export type FeedbackStatus = 'open' | 'planned' | 'in_progress' | 'shipped' | 'closed';
+export type AdminRole = 'owner' | 'admin' | 'moderator';
 
 export const SCHEMA_LIMITS = {
   idMax: 128,
@@ -14,6 +15,7 @@ export const SCHEMA_LIMITS = {
   flagKeyMax: 64,
   flagKeyPattern: /^[a-z0-9_]+$/,
   dateKeyPattern: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/,
+  adminDisplayNameMax: 80,
   versionNameMax: 32,
   urlMax: 256,
   releaseNotesMax: 1000,
@@ -33,6 +35,15 @@ export const SCHEMA_LIMITS = {
   countryMax: 64,
   metricNotesMax: 240,
 } as const;
+
+export interface AdminUserDoc {
+  id: string;
+  uid: string;
+  displayName: string;
+  role: AdminRole;
+  addedBy: string;
+  createdAt: Timestamp | null;
+}
 
 export interface RemoteConfigDoc {
   latestVersionName: string;

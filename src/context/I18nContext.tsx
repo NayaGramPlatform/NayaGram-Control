@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Lang = 'bn' | 'en';
 export type ThemeMode = 'light' | 'dark';
@@ -6,26 +7,32 @@ export type ThemeMode = 'light' | 'dark';
 const DICT = {
   en: {
     brand: 'NayaGram Control',
+    groupOperations: 'Operations',
+    groupGrowth: 'Community & Insights',
+    groupSystem: 'System & Access',
     navOverview: 'Overview',
     navFlags: 'Feature Switches',
     navAnnouncements: 'Announcements',
     navReleases: 'Releases & Updates',
     navCommunity: 'Community Hub',
     navMetrics: 'Privacy-Safe Stats',
+    navTeam: 'Team & Roles',
     navAndroid: 'Android Sync',
     signInGoogle: 'Sign in with Google',
     signOut: 'Sign Out',
     adminAccess: 'Admin Verified',
+    ownerAccess: 'Platform Owner',
     viewerAccess: 'Community Account',
     guestMode: 'Public Preview',
     darkMode: 'Dark',
     lightMode: 'Light',
+    ambientStars: 'Starlight Canvas',
     seedDefaults: 'Initialize NayaGram Defaults',
     seeding: 'Initializing...',
     seededOk: 'NayaGram default configuration and feature modules initialized.',
     overviewTitle: 'Platform Operations Overview',
     overviewSubtitle:
-      'Manage remote feature switches, official bilingual notices, Android update policies, and community feedback from one secure console.',
+      'Orchestrate remote feature switches, bilingual in-app announcements, Android release policies, and community feedback from one unified console.',
     kpiActiveFlags: 'Active Modules',
     kpiLiveNotices: 'Live Notices',
     kpiTargetVersion: 'Target Android Build',
@@ -37,10 +44,13 @@ const DICT = {
     openFlags: 'Manage Switches',
     openRelease: 'Edit Release Policy',
     openNotice: 'Post Announcement',
+    openTeam: 'Manage Team Access',
     openSync: 'View Android Endpoint',
+    exportSnapshot: 'Export Live JSON',
+    exportedOk: 'Live configuration JSON downloaded.',
     adminSignInPrompt: 'Sign in with your verified Google owner account (nghuzayfa@gmail.com) to publish live changes to NayaGram Android.',
     flagsTitle: 'Remote Feature Switches',
-    flagsSubtitle: 'Enable, pause, or roll out NayaGram Android modules instantly without rebuilding the APK.',
+    flagsSubtitle: 'Enable, pause, or gradually roll out NayaGram Android modules instantly without rebuilding the APK.',
     addFlag: 'New Switch',
     searchFlags: 'Search by module name or key...',
     allCategories: 'All',
@@ -107,12 +117,20 @@ const DICT = {
     metricsTitle: 'Privacy-Safe Platform Ledger',
     metricsSubtitle: 'Track daily active install snapshots, top Android versions, and regions with zero PII.',
     logSnapshot: 'Log Daily Snapshot',
+    exportCsv: 'Export CSV',
     adminOnlyTitle: 'Administrator Access Required',
-    adminOnlyDesc: 'Aggregated platform metrics are strictly protected by Firestore security rules for verified administrators.',
+    adminOnlyDesc: 'This section is strictly protected by Firestore security rules for verified platform administrators.',
     noMetricsTitle: 'No snapshots recorded yet',
     noMetricsDesc: 'Record your first daily snapshot from Play Console or release telemetry to track growth over time.',
+    teamTitle: 'Team & Access Control',
+    teamSubtitle: 'Manage trusted co-admins and moderators who can toggle switches, publish announcements, and triage feedback.',
+    addAdmin: 'Add Team Member',
+    noAdminsTitle: 'Only the primary owner has access',
+    noAdminsDesc: 'Add a trusted teammate using their Firebase UID so they can help operate NayaGram Control.',
     androidTitle: 'NayaGram Android Integration',
-    androidSubtitle: 'Direct Firestore REST endpoints and ready-to-paste client helper for NayaGramAndroid Step 2.',
+    androidSubtitle: 'Direct Firestore REST endpoints, live connectivity test, and ready-to-paste client helper for Step 2.',
+    testEndpoint: 'Test Live Endpoint',
+    testing: 'Testing...',
     copy: 'Copy',
     copied: 'Copied',
     cancel: 'Cancel',
@@ -123,26 +141,32 @@ const DICT = {
   },
   bn: {
     brand: 'NayaGram কন্ট্রোল',
+    groupOperations: 'অপারেশনস',
+    groupGrowth: 'কমিউনিটি ও ইনসাইটস',
+    groupSystem: 'সিস্টেম ও অ্যাক্সেস',
     navOverview: 'ওভারভিউ',
     navFlags: 'ফিচার সুইচ',
     navAnnouncements: 'অফিশিয়াল নোটিশ',
     navReleases: 'ভার্সন ও আপডেট',
     navCommunity: 'ফিডব্যাক ও ভোটিং',
     navMetrics: 'প্রাইভেসি-সেফ স্ট্যাটস',
+    navTeam: 'টিম ও অ্যাডমিন',
     navAndroid: 'অ্যান্ড্রয়েড সিঙ্ক',
     signInGoogle: 'Google দিয়ে সাইন ইন করুন',
     signOut: 'সাইন আউট',
     adminAccess: 'অ্যাডমিন ভেরিফাইড',
+    ownerAccess: 'প্ল্যাটফর্ম ওনার',
     viewerAccess: 'কমিউনিটি অ্যাকাউন্ট',
     guestMode: 'পাবলিক প্রিভিউ',
     darkMode: 'ডার্ক',
     lightMode: 'লাইট',
+    ambientStars: 'তারকা ইফেক্ট',
     seedDefaults: 'NayaGram ডিফল্ট সেটআপ চালু করুন',
     seeding: 'সেটআপ হচ্ছে...',
     seededOk: 'NayaGram-এর প্রাথমিক কনফিগারেশন ও ফিচার সুইচ যুক্ত হয়েছে।',
     overviewTitle: 'প্ল্যাটফর্ম অপারেশনস ওভারভিউ',
     overviewSubtitle:
-      'একই নিরাপদ কন্ট্রোল সেন্টার থেকে NayaGram Android-এর ফিচার সুইচ, বাংলা ও ইংরেজি নোটিশ, ভার্সন আপডেট এবং ইউজার ফিডব্যাক নিয়ন্ত্রণ করুন।',
+      'একই আন্তর্জাতিক কন্ট্রোল সেন্টার থেকে NayaGram Android-এর ফিচার সুইচ, বাংলা ও ইংরেজি নোটিশ, ভার্সন আপডেট এবং ইউজার ফিডব্যাক নিয়ন্ত্রণ করুন।',
     kpiActiveFlags: 'সক্রিয় মডিউল',
     kpiLiveNotices: 'লাইভ নোটিশ',
     kpiTargetVersion: 'টার্গেট অ্যান্ড্রয়েড বিল্ড',
@@ -154,7 +178,10 @@ const DICT = {
     openFlags: 'সুইচ নিয়ন্ত্রণ করুন',
     openRelease: 'ভার্সন পলিসি সম্পাদনা',
     openNotice: 'নতুন নোটিশ প্রকাশ',
+    openTeam: 'টিম অ্যাক্সেস নিয়ন্ত্রণ',
     openSync: 'অ্যান্ড্রয়েড এন্ডপয়েন্ট দেখুন',
+    exportSnapshot: 'লাইভ JSON ডাউনলোড',
+    exportedOk: 'লাইভ কনফিগারেশন JSON ডাউনলোড হয়েছে।',
     adminSignInPrompt: 'NayaGram Android-এ লাইভ পরিবর্তন প্রকাশ করতে আপনার ভেরিফাইড Google অ্যাডমিন অ্যাকাউন্ট (nghuzayfa@gmail.com) দিয়ে সাইন ইন করুন।',
     flagsTitle: 'রিমোট ফিচার সুইচ',
     flagsSubtitle: 'নতুন করে APK বিল্ড না করেই NayaGram Android-এর যেকোনো মডিউল চালু, বন্ধ বা ধাপে ধাপে রোলআউট করুন।',
@@ -224,12 +251,20 @@ const DICT = {
     metricsTitle: 'প্রাইভেসি-সেফ প্ল্যাটফর্ম স্ট্যাটস',
     metricsSubtitle: 'কোনো ব্যক্তিগত তথ্য ছাড়াই দৈনিক সক্রিয় ডিভাইস, শীর্ষ ভার্সন ও দেশের সারাংশ সংরক্ষণ করুন।',
     logSnapshot: 'দৈনিক স্ট্যাটস যোগ করুন',
+    exportCsv: 'CSV ডাউনলোড',
     adminOnlyTitle: 'অ্যাডমিন অনুমোদন প্রয়োজন',
-    adminOnlyDesc: 'প্ল্যাটফর্ম স্ট্যাটস Firestore সিকিউরিটি রুল দ্বারা শুধুমাত্র ভেরিফাইড অ্যাডমিনের জন্য সংরক্ষিত।',
+    adminOnlyDesc: 'এই বিভাগটি Firestore সিকিউরিটি রুল দ্বারা শুধুমাত্র ভেরিফাইড প্ল্যাটফর্ম অ্যাডমিনের জন্য সংরক্ষিত।',
     noMetricsTitle: 'এখনো কোনো স্ট্যাটস যুক্ত করা হয়নি',
     noMetricsDesc: 'অগ্রগতি পর্যবেক্ষণ করতে Play Console বা রিলিজ ডেটা থেকে প্রথম দৈনিক স্ট্যাটস যোগ করুন।',
+    teamTitle: 'টিম ও অ্যাডমিন অ্যাক্সেস',
+    teamSubtitle: 'বিশ্বস্ত সহ-অ্যাডমিন ও মডারেটর যুক্ত করুন যারা ফিচার সুইচ, নোটিশ ও ফিডব্যাক পরিচালনা করতে পারবেন।',
+    addAdmin: 'নতুন অ্যাডমিন যুক্ত করুন',
+    noAdminsTitle: 'বর্তমানে শুধুমাত্র মূল ওনারের অ্যাক্সেস রয়েছে',
+    noAdminsDesc: 'যেকোনো বিশ্বস্ত টিম মেম্বারের Firebase UID দিয়ে এখানে অ্যাডমিন বা মডারেটর হিসেবে যুক্ত করুন।',
     androidTitle: 'NayaGram Android ইন্টিগ্রেশন',
-    androidSubtitle: 'ধাপ ২-এর জন্য সরাসরি Firestore REST এন্ডপয়েন্ট এবং NayaGramAndroid জাভা ক্লায়েন্ট কোড।',
+    androidSubtitle: 'ধাপ ২-এর জন্য সরাসরি Firestore REST এন্ডপয়েন্ট, লাইভ কানেকশন টেস্ট এবং জাভা ক্লায়েন্ট কোড।',
+    testEndpoint: 'লাইভ এন্ডপয়েন্ট টেস্ট',
+    testing: 'পরীক্ষা চলছে...',
     copy: 'কপি করুন',
     copied: 'কপি হয়েছে',
     cancel: 'বাতিল',
@@ -247,12 +282,23 @@ interface I18nContextValue {
   setLang: (l: Lang) => void;
   toggleLang: () => void;
   theme: ThemeMode;
-  setTheme: (t: ThemeMode) => void;
-  toggleTheme: () => void;
+  setTheme: (t: ThemeMode, e?: React.MouseEvent<HTMLElement>) => void;
+  toggleTheme: (e?: React.MouseEvent<HTMLElement>) => void;
+  ambientStars: boolean;
+  toggleAmbientStars: () => void;
   t: (key: TranslationKey) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
+const THEME_STORAGE_KEY = 'ng_control_theme_v2';
+
+function applyThemeToDom(next: ThemeMode) {
+  if (next === 'dark') {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+}
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
@@ -261,9 +307,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [theme, setThemeState] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('ng_control_theme');
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
-    return 'dark';
+    return 'light';
+  });
+
+  const [ambientStars, setAmbientStars] = useState<boolean>(() => {
+    const saved = localStorage.getItem('ng_control_ambient');
+    return saved !== 'off';
   });
 
   useEffect(() => {
@@ -272,13 +323,54 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }, [lang]);
 
   useEffect(() => {
-    localStorage.setItem('ng_control_theme', theme);
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    applyThemeToDom(theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('ng_control_ambient', ambientStars ? 'on' : 'off');
+  }, [ambientStars]);
+
+  const applyThemeTransition = (nextTheme: ThemeMode, e?: React.MouseEvent<HTMLElement>) => {
+    if (nextTheme === theme) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const docAny = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!reduceMotion && typeof docAny.startViewTransition === 'function') {
+      try {
+        const rect = e?.currentTarget?.getBoundingClientRect();
+        const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+        const y = rect ? rect.top + rect.height / 2 : 28;
+        const maxRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y)
+        );
+
+        document.documentElement.style.setProperty('--theme-x', `${Math.round(x)}px`);
+        document.documentElement.style.setProperty('--theme-y', `${Math.round(y)}px`);
+        document.documentElement.style.setProperty('--theme-r', `${Math.ceil(maxRadius)}px`);
+
+        docAny.startViewTransition(() => {
+          flushSync(() => {
+            setThemeState(nextTheme);
+          });
+          applyThemeToDom(nextTheme);
+        });
+        return;
+      } catch {
+        // Fall back to direct switch if browser cancels ViewTransition
+      }
+    }
+
+    setThemeState(nextTheme);
+    applyThemeToDom(nextTheme);
+  };
+
+  const toggleTheme = (e?: React.MouseEvent<HTMLElement>) => {
+    applyThemeTransition(theme === 'dark' ? 'light' : 'dark', e);
+  };
 
   const t = (key: TranslationKey): string => DICT[lang][key] ?? DICT.en[key];
 
@@ -289,8 +381,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         setLang: setLangState,
         toggleLang: () => setLangState((prev) => (prev === 'bn' ? 'en' : 'bn')),
         theme,
-        setTheme: setThemeState,
-        toggleTheme: () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark')),
+        setTheme: applyThemeTransition,
+        toggleTheme,
+        ambientStars,
+        toggleAmbientStars: () => setAmbientStars((prev) => !prev),
         t,
       }}
     >

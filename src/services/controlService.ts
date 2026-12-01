@@ -15,6 +15,7 @@ import {
   DEFAULT_REMOTE_CONFIG,
   generateSafeDocId,
   SCHEMA_LIMITS,
+  type AdminRole,
   type AnnouncementPriority,
   type FeedbackStatus,
   type FeedbackType,
@@ -58,6 +59,78 @@ export async function saveRemoteConfig(
     await setDoc(doc(db, 'remote_config', 'android_prod'), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function toggleMaintenanceModeQuick(
+  current: RemoteConfigDoc,
+  nextEnabled: boolean
+): Promise<void> {
+  await saveRemoteConfig({
+    latestVersionName: current.latestVersionName,
+    latestVersionCode: current.latestVersionCode,
+    minSupportedVersionCode: current.minSupportedVersionCode,
+    updateMode: current.updateMode,
+    playStoreUrl: current.playStoreUrl,
+    directApkUrl: current.directApkUrl,
+    releaseNotesEn: current.releaseNotesEn,
+    releaseNotesBn: current.releaseNotesBn,
+    maintenanceMode: nextEnabled,
+    maintenanceMessageEn: current.maintenanceMessageEn,
+    maintenanceMessageBn: current.maintenanceMessageBn,
+  });
+}
+
+export async function saveAdminUser(input: {
+  uid: string;
+  displayName: string;
+  role: AdminRole;
+  isUpdate?: boolean;
+}): Promise<void> {
+  const actorUid = requireUid();
+  const cleanTargetUid = input.uid.trim();
+  if (!SCHEMA_LIMITS.idPattern.test(cleanTargetUid) || cleanTargetUid.length < 1 || cleanTargetUid.length > SCHEMA_LIMITS.idMax) {
+    throw new Error('Firebase UID must contain only letters, digits, underscores, or hyphens.');
+  }
+
+  const displayName = clampText(input.displayName, SCHEMA_LIMITS.adminDisplayNameMax);
+  if (!displayName) {
+    throw new Error('Display name is required.');
+  }
+
+  const role: AdminRole = ['owner', 'admin', 'moderator'].includes(input.role)
+    ? input.role
+    : 'admin';
+
+  const path = `admins/${cleanTargetUid}`;
+  const ref = doc(db, 'admins', cleanTargetUid);
+
+  try {
+    if (input.isUpdate) {
+      await updateDoc(ref, {
+        displayName,
+        role,
+      });
+    } else {
+      await setDoc(ref, {
+        uid: cleanTargetUid,
+        displayName,
+        role,
+        addedBy: actorUid,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, input.isUpdate ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function deleteAdminUser(targetUid: string): Promise<void> {
+  const path = `admins/${targetUid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

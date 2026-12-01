@@ -122,7 +122,7 @@ export function AnnouncementsView({ announcements, loading }: Props) {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="ng-btn-primary"
           >
             <Plus className="w-4 h-4" />
             {t('newAnnouncement')}
@@ -131,17 +131,17 @@ export function AnnouncementsView({ announcements, loading }: Props) {
       </div>
 
       {liveTopNotice && (
-        <div className="bg-slate-900 dark:bg-slate-900/90 text-slate-50 border border-slate-800 rounded-xl p-6 space-y-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+        <div className="bg-gradient-to-br from-white via-[#F0F7FF] to-[#E6F0FF] dark:from-[#0B132B] dark:via-[#0F1B3D] dark:to-[#13224A] text-slate-900 dark:text-slate-50 border border-blue-200/80 dark:border-slate-800 rounded-2xl p-6 space-y-3 shadow-[0_10px_28px_-18px_rgba(37,99,235,0.2)] dark:shadow-[0_14px_34px_-20px_rgba(15,23,42,0.75)]">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>{t('previewInApp')}</span>
-            <span className={priorityTone(liveTopNotice.priority)}>
+            <span className={`font-semibold ${priorityTone(liveTopNotice.priority)}`}>
               {priorityLabel(liveTopNotice.priority)}
             </span>
           </div>
-          <h2 className="text-lg font-bold tracking-tight text-white">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
             {lang === 'bn' ? liveTopNotice.titleBn : liveTopNotice.titleEn}
           </h2>
-          <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
             {lang === 'bn' ? liveTopNotice.bodyBn : liveTopNotice.bodyEn}
           </p>
           {liveTopNotice.ctaUrl && (
@@ -150,7 +150,7 @@ export function AnnouncementsView({ announcements, loading }: Props) {
                 href={liveTopNotice.ctaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors whitespace-nowrap"
+                className="ng-btn-primary !px-3.5 !py-2 !text-xs"
               >
                 {(lang === 'bn' ? liveTopNotice.ctaLabelBn : liveTopNotice.ctaLabelEn) || 'Open Link'}
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export function AnnouncementsView({ announcements, loading }: Props) {
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="ng-card divide-y divide-slate-100 dark:divide-slate-800">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2].map((r) => (
@@ -218,7 +218,7 @@ export function AnnouncementsView({ announcements, loading }: Props) {
                   <button
                     type="button"
                     onClick={() => void toggleAnnouncementActive(item.id, !item.active)}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                    className="ng-btn-secondary !px-3 !py-1.5 !text-xs"
                   >
                     {item.active
                       ? lang === 'bn'
@@ -410,7 +410,7 @@ export function AnnouncementsView({ announcements, loading }: Props) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="ng-btn-primary"
                 >
                   {saving ? t('saving') : t('save')}
                 </button>

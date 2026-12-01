@@ -3,7 +3,10 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? '/NayaGram-Control/' : '/',
+  base: './',
   plugins: [react(), tailwindcss()],
-  server: { port: 3000, host: true },
+  server: {
+    port: 3000,
+    host: true,
+  },
 });

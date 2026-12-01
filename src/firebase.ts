@@ -1,11 +1,28 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+let firestoreInstance: Firestore;
+try {
+  firestoreInstance = initializeFirestore(
+    app,
+    { experimentalAutoDetectLongPolling: true },
+    firebaseConfig.firestoreDatabaseId
+  );
+} catch {
+  firestoreInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+}
+
+export const db = firestoreInstance;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -15,6 +32,37 @@ export const FIREBASE_META = {
   firestoreDatabaseId: firebaseConfig.firestoreDatabaseId,
   authDomain: firebaseConfig.authDomain,
 } as const;
+
+export function formatFriendlyError(input: unknown, lang: 'bn' | 'en' = 'bn'): string {
+  const raw = input instanceof Error ? input.message : String(input ?? '');
+  let extracted = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      extracted = parsed.error;
+    }
+  } catch {
+    // Not JSON; keep raw message
+  }
+
+  const lower = extracted.toLowerCase();
+  if (lower.includes('client is offline') || lower.includes('network') || lower.includes('failed to fetch')) {
+    return lang === 'bn'
+      ? 'ইন্টারনেট সংযোগ বিচ্ছিন্ন অথবা ব্রাউজার (Brave Shields) Firestore সংযোগ ব্লক করেছে। ইন্টারনেট চালু করে পেজটি রিলোড করুন।'
+      : 'Connection offline or blocked by browser shields. Check your internet connection and reload.';
+  }
+  if (lower.includes('missing or insufficient permissions') || lower.includes('permission-denied')) {
+    return lang === 'bn'
+      ? 'অ্যাডমিন অনুমোদন পাওয়া যায়নি। অনুগ্রহ করে ভেরিফাইড Google অ্যাকাউন্ট (nghuzayfa@gmail.com) দিয়ে সাইন ইন করুন।'
+      : 'Admin permission required. Please sign in with your verified Google owner account (nghuzayfa@gmail.com).';
+  }
+  if (lower.includes('unauthorized-domain')) {
+    return lang === 'bn'
+      ? 'এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা নেই।'
+      : 'This domain is not listed in Firebase Authorized Domains.';
+  }
+  return extracted.length > 180 ? `${extracted.slice(0, 177)}...` : extracted;
+}
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'nghuzayfa@gmail.com';
 

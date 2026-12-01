@@ -183,7 +183,7 @@ export function CommunityHubView({ items, loading }: Props) {
               setFormError(null);
               setCreateOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="ng-btn-primary"
           >
             <MessageSquarePlus className="w-4 h-4" />
             {t('submitFeedback')}
@@ -192,7 +192,7 @@ export function CommunityHubView({ items, loading }: Props) {
           <button
             type="button"
             onClick={() => void signInWithGoogle()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="ng-btn-primary"
           >
             {t('signInToSubmit')}
           </button>
@@ -237,7 +237,7 @@ export function CommunityHubView({ items, loading }: Props) {
         </select>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="ng-card divide-y divide-slate-100 dark:divide-slate-800">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((r) => (
@@ -469,7 +469,7 @@ export function CommunityHubView({ items, loading }: Props) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="ng-btn-primary"
                 >
                   {submitting ? t('saving') : t('save')}
                 </button>
@@ -551,7 +551,7 @@ export function CommunityHubView({ items, loading }: Props) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="ng-btn-primary"
                 >
                   {submitting ? t('saving') : t('saveTriage')}
                 </button>

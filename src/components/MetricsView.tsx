@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Plus, Trash2, X } from 'lucide-react';
+import { Download, Lock, Plus, Trash2, X } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { useFirebase } from '../context/FirebaseContext';
 import { deletePlatformMetric, savePlatformMetric } from '../services/controlService';
@@ -8,9 +8,10 @@ import type { PlatformMetricDoc } from '../types/control';
 interface Props {
   metrics: PlatformMetricDoc[];
   loading: boolean;
+  onNotify?: (msg: string) => void;
 }
 
-export function MetricsView({ metrics, loading }: Props) {
+export function MetricsView({ metrics, loading, onNotify }: Props) {
   const { t, lang } = useI18n();
   const { isBootstrappedOwner, signInWithGoogle } = useFirebase();
 
@@ -41,7 +42,7 @@ export function MetricsView({ metrics, loading }: Props) {
         <button
           type="button"
           onClick={() => void signInWithGoogle()}
-          className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+          className="ng-btn-primary"
         >
           {t('signInGoogle')}
         </button>
@@ -50,6 +51,31 @@ export function MetricsView({ metrics, loading }: Props) {
   }
 
   const maxActive = Math.max(1, ...metrics.map((m) => m.activeDevices));
+  const peakActive = metrics.reduce((acc, m) => Math.max(acc, m.activeDevices), 0);
+  const totalInstalls = metrics.reduce((acc, m) => acc + m.newInstalls, 0);
+  const latestSnapshot = metrics[0];
+
+  const exportCsv = () => {
+    const header = 'dateKey,activeDevices,newInstalls,topVersion,topCountry,notes';
+    const rows = metrics.map((m) =>
+      [
+        m.dateKey,
+        m.activeDevices,
+        m.newInstalls,
+        `"${m.topVersion.replace(/"/g, '""')}"`,
+        `"${m.topCountry.replace(/"/g, '""')}"`,
+        `"${(m.notes || '').replace(/"/g, '""')}"`,
+      ].join(',')
+    );
+    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nayagram-metrics-${todayKey}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify?.(lang === 'bn' ? 'CSV ফাইল ডাউনলোড হয়েছে।' : 'CSV ledger exported.');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +91,7 @@ export function MetricsView({ metrics, loading }: Props) {
         notes,
       });
       setModalOpen(false);
+      onNotify?.(t('savedOk'));
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -84,19 +111,60 @@ export function MetricsView({ metrics, loading }: Props) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setDateKey(todayKey);
-            setFormError(null);
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          {t('logSnapshot')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {metrics.length > 0 && (
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="ng-btn-secondary"
+            >
+              <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+              {t('exportCsv')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setDateKey(todayKey);
+              setFormError(null);
+              setModalOpen(true);
+            }}
+            className="ng-btn-primary"
+          >
+            <Plus className="w-4 h-4" />
+            {t('logSnapshot')}
+          </button>
+        </div>
       </div>
+
+      {metrics.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {lang === 'bn' ? 'সর্বোচ্চ সক্রিয় ডিভাইস' : 'Peak Active Devices'}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50">
+              {peakActive.toLocaleString()}
+            </div>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {lang === 'bn' ? 'মোট রেকর্ডকৃত নতুন ইনস্টল' : 'Total Logged New Installs'}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              +{totalInstalls.toLocaleString()}
+            </div>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {lang === 'bn' ? 'সর্বশেষ স্ন্যাপশট' : 'Latest Snapshot'}
+            </div>
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50">
+              {latestSnapshot?.dateKey ?? '—'}
+            </div>
+          </div>
+        </div>
+      )}
 
       {metrics.length > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
@@ -129,7 +197,7 @@ export function MetricsView({ metrics, loading }: Props) {
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="ng-card overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((r) => (
@@ -315,7 +383,7 @@ export function MetricsView({ metrics, loading }: Props) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="ng-btn-primary"
                 >
                   {saving ? t('saving') : t('save')}
                 </button>

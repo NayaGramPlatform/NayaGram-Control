@@ -10,6 +10,7 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useFirebase } from '../context/FirebaseContext';
 import type {
+  AdminUserDoc,
   AnnouncementDoc,
   FeatureFlagDoc,
   FeedbackItemDoc,
@@ -23,6 +24,7 @@ export interface ControlDataState {
   announcements: AnnouncementDoc[];
   feedbackItems: FeedbackItemDoc[];
   metrics: PlatformMetricDoc[];
+  admins: AdminUserDoc[];
   loading: boolean;
   firestoreError: string | null;
 }
@@ -36,6 +38,7 @@ export function useControlData(): ControlDataState {
   const [publicFeedback, setPublicFeedback] = useState<FeedbackItemDoc[]>([]);
   const [ownFeedback, setOwnFeedback] = useState<FeedbackItemDoc[]>([]);
   const [metrics, setMetrics] = useState<PlatformMetricDoc[]>([]);
+  const [admins, setAdmins] = useState<AdminUserDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
 
@@ -45,7 +48,7 @@ export function useControlData(): ControlDataState {
 
     const unsubs: Unsubscribe[] = [];
     let resolvedCount = 0;
-    const expectedStreams = isBootstrappedOwner ? 5 : 4;
+    const expectedStreams = isBootstrappedOwner ? 6 : 4;
     const markResolved = () => {
       resolvedCount += 1;
       if (resolvedCount >= expectedStreams) {
@@ -167,8 +170,23 @@ export function useControlData(): ControlDataState {
           onError('app_metrics', OperationType.LIST)
         )
       );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'admins'),
+          (snap) => {
+            const items = snap.docs
+              .map((d) => ({ id: d.id, ...(d.data() as Omit<AdminUserDoc, 'id'>) }))
+              .sort((a, b) => a.displayName.localeCompare(b.displayName));
+            setAdmins(items);
+            markResolved();
+          },
+          onError('admins', OperationType.LIST)
+        )
+      );
     } else {
       setMetrics([]);
+      setAdmins([]);
     }
 
     return () => {
@@ -189,6 +207,7 @@ export function useControlData(): ControlDataState {
     announcements,
     feedbackItems,
     metrics,
+    admins,
     loading,
     firestoreError,
   };

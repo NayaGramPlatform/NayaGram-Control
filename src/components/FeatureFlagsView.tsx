@@ -17,6 +17,7 @@ import {
 interface Props {
   flags: FeatureFlagDoc[];
   loading: boolean;
+  onNotify?: (msg: string) => void;
 }
 
 const CATEGORIES: Array<{ id: 'all' | FlagCategory; labelKey: 'allCategories' | 'catCore' | 'catPrivacy' | 'catAudio' | 'catUi' | 'catExperimental' }> = [
@@ -28,7 +29,7 @@ const CATEGORIES: Array<{ id: 'all' | FlagCategory; labelKey: 'allCategories' | 
   { id: 'experimental', labelKey: 'catExperimental' },
 ];
 
-export function FeatureFlagsView({ flags, loading }: Props) {
+export function FeatureFlagsView({ flags, loading, onNotify }: Props) {
   const { t, lang } = useI18n();
   const { isAdmin } = useFirebase();
 
@@ -51,6 +52,14 @@ export function FeatureFlagsView({ flags, loading }: Props) {
   const [rolloutPercent, setRolloutPercent] = useState(100);
   const [minVersionCode, setMinVersionCode] = useState(4112);
 
+  const counts = useMemo(() => {
+    const map: Record<string, number> = { all: flags.length };
+    for (const f of flags) {
+      map[f.category] = (map[f.category] || 0) + 1;
+    }
+    return map;
+  }, [flags]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return flags.filter((f) => {
@@ -60,7 +69,8 @@ export function FeatureFlagsView({ flags, loading }: Props) {
         f.flagKey.toLowerCase().includes(q) ||
         f.nameEn.toLowerCase().includes(q) ||
         f.nameBn.toLowerCase().includes(q) ||
-        f.descriptionEn.toLowerCase().includes(q)
+        f.descriptionEn.toLowerCase().includes(q) ||
+        f.descriptionBn.toLowerCase().includes(q)
       );
     });
   }, [flags, search, category]);
@@ -100,6 +110,11 @@ export function FeatureFlagsView({ flags, loading }: Props) {
     setBusyId(flag.id);
     try {
       await toggleFeatureFlag(flag.id, !flag.enabled);
+      onNotify?.(
+        lang === 'bn'
+          ? `${flag.nameBn} ${!flag.enabled ? 'চালু হয়েছে' : 'বন্ধ হয়েছে'}`
+          : `${flag.nameEn} ${!flag.enabled ? 'enabled' : 'paused'}`
+      );
     } finally {
       setBusyId(null);
     }
@@ -110,6 +125,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
     setBusyId(flag.id);
     try {
       await deleteFeatureFlag(flag.id);
+      onNotify?.(lang === 'bn' ? 'সুইচটি মুছে ফেলা হয়েছে।' : 'Feature switch deleted.');
     } finally {
       setBusyId(null);
     }
@@ -133,6 +149,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
         isUpdate: Boolean(editing),
       });
       setModalOpen(false);
+      onNotify?.(t('savedOk'));
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -144,6 +161,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
     setSeeding(true);
     try {
       await seedInitialNayaGramSetup();
+      onNotify?.(t('seededOk'));
     } finally {
       setSeeding(false);
     }
@@ -165,7 +183,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="ng-btn-primary"
           >
             <Plus className="w-4 h-4" />
             {t('addFlag')}
@@ -181,7 +199,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('searchFlags')}
-            className="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600"
+            className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600"
           />
         </div>
 
@@ -198,16 +216,19 @@ export function FeatureFlagsView({ flags, loading }: Props) {
               }`}
             >
               {t(c.labelKey)}
+              <span className="ml-1.5 font-mono tabular-nums text-[11px] opacity-65">
+                {counts[c.id] || 0}
+              </span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="ng-card overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4].map((row) => (
-              <div key={row} className="h-11 bg-slate-100 dark:bg-slate-800/60 rounded-lg animate-pulse" />
+              <div key={row} className="h-12 bg-slate-100 dark:bg-slate-800/60 rounded-lg animate-pulse" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -223,7 +244,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
                 type="button"
                 disabled={seeding}
                 onClick={handleSeed}
-                className="mt-2 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                className="mt-2 ng-btn-primary"
               >
                 <Database className="w-4 h-4" />
                 {seeding ? t('seeding') : t('seedDefaults')}
@@ -231,112 +252,214 @@ export function FeatureFlagsView({ flags, loading }: Props) {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                  <th className="py-3 px-5 font-medium">{lang === 'bn' ? 'মডিউল ও বিবরণ' : 'Module & Description'}</th>
-                  <th className="py-3 px-4 font-medium">{lang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
-                  <th className="py-3 px-4 font-medium text-right">{t('rollout')}</th>
-                  <th className="py-3 px-4 font-medium text-right">{t('minBuild')}</th>
-                  <th className="py-3 px-4 font-medium">{lang === 'bn' ? 'অবস্থা' : 'Status'}</th>
-                  {isAdmin && <th className="py-3 px-5 font-medium text-right">{lang === 'bn' ? 'অ্যাকশন' : 'Actions'}</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
-                {filtered.map((flag) => (
-                  <tr key={flag.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-5 max-w-md">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+          <>
+            {/* Mobile-optimized stacked rows (< md) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/70">
+              {filtered.map((flag) => (
+                <div key={flag.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                         {lang === 'bn' ? flag.nameBn : flag.nameEn}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-2">
-                        {lang === 'bn' ? flag.descriptionBn : flag.descriptionEn}
-                      </p>
-                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
-                        {flag.flagKey} · {formatTimestampBST(flag.updatedAt)}
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                        {flag.flagKey} · {flag.category} · #{flag.minVersionCode}+
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 capitalize whitespace-nowrap">
-                      {flag.category}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                      {flag.rolloutPercent}%
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      {flag.minVersionCode}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      {isAdmin ? (
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={flag.enabled}
-                          disabled={busyId === flag.id}
-                          onClick={() => void handleToggle(flag)}
-                          className="inline-flex items-center gap-2.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    </div>
+
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={flag.enabled}
+                        disabled={busyId === flag.id}
+                        onClick={() => void handleToggle(flag)}
+                        className="shrink-0 py-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <span
+                          className={`block w-11 h-6 rounded-full relative transition-colors ${
+                            flag.enabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                          }`}
                         >
                           <span
-                            className={`w-10 h-5 rounded-full relative transition-colors ${
-                              flag.enabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                            className={`block w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform ${
+                              flag.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
                             }`}
+                          />
+                        </span>
+                      </button>
+                    ) : (
+                      <span
+                        className={`text-xs font-semibold shrink-0 ${
+                          flag.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'
+                        }`}
+                      >
+                        {flag.enabled ? t('enabled') : t('paused')}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {lang === 'bn' ? flag.descriptionBn : flag.descriptionEn}
+                  </p>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-2 flex-1 max-w-[180px]">
+                      <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 dark:bg-blue-500 rounded-full"
+                          style={{ width: `${flag.rolloutPercent}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                        {flag.rolloutPercent}%
+                      </span>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(flag)}
+                          aria-label={t('edit')}
+                          className="p-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 rounded-lg cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === flag.id}
+                          onClick={() => void handleDelete(flag)}
+                          aria-label={t('delete')}
+                          className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop high-density data grid (md+) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                    <th className="py-3 px-5 font-medium">{lang === 'bn' ? 'মডিউল ও বিবরণ' : 'Module & Description'}</th>
+                    <th className="py-3 px-4 font-medium">{lang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
+                    <th className="py-3 px-4 font-medium">{t('rollout')}</th>
+                    <th className="py-3 px-4 font-medium text-right">{t('minBuild')}</th>
+                    <th className="py-3 px-4 font-medium">{lang === 'bn' ? 'অবস্থা' : 'Status'}</th>
+                    {isAdmin && <th className="py-3 px-5 font-medium text-right">{lang === 'bn' ? 'অ্যাকশন' : 'Actions'}</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
+                  {filtered.map((flag) => (
+                    <tr key={flag.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="py-3.5 px-5 max-w-md">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                          {lang === 'bn' ? flag.nameBn : flag.nameEn}
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-2">
+                          {lang === 'bn' ? flag.descriptionBn : flag.descriptionEn}
+                        </p>
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
+                          {flag.flagKey} · {formatTimestampBST(flag.updatedAt)}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 capitalize whitespace-nowrap">
+                        {flag.category}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5 w-28">
+                          <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-blue-600 dark:bg-blue-500 rounded-full"
+                              style={{ width: `${flag.rolloutPercent}%` }}
+                            />
+                          </div>
+                          <span className="font-mono tabular-nums text-xs text-slate-700 dark:text-slate-200 w-9 text-right">
+                            {flag.rolloutPercent}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                        {flag.minVersionCode}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {isAdmin ? (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={flag.enabled}
+                            disabled={busyId === flag.id}
+                            onClick={() => void handleToggle(flag)}
+                            className="inline-flex items-center gap-2.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                           >
                             <span
-                              className={`block w-4 h-4 bg-white rounded-full absolute top-0.5 transition-transform ${
-                                flag.enabled ? 'translate-x-5' : 'translate-x-0.5'
+                              className={`w-10 h-5 rounded-full relative transition-colors ${
+                                flag.enabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
                               }`}
-                            />
-                          </span>
+                            >
+                              <span
+                                className={`block w-4 h-4 bg-white rounded-full absolute top-0.5 transition-transform ${
+                                  flag.enabled ? 'translate-x-5' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </span>
+                            <span
+                              className={
+                                flag.enabled
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }
+                            >
+                              {flag.enabled ? t('enabled') : t('paused')}
+                            </span>
+                          </button>
+                        ) : (
                           <span
-                            className={
+                            className={`text-xs font-semibold ${
                               flag.enabled
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-slate-500 dark:text-slate-400'
-                            }
+                            }`}
                           >
                             {flag.enabled ? t('enabled') : t('paused')}
                           </span>
-                        </button>
-                      ) : (
-                        <span
-                          className={`text-xs font-semibold ${
-                            flag.enabled
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          {flag.enabled ? t('enabled') : t('paused')}
-                        </span>
-                      )}
-                    </td>
-                    {isAdmin && (
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(flag)}
-                            aria-label={t('edit')}
-                            className="p-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === flag.id}
-                            onClick={() => void handleDelete(flag)}
-                            aria-label={t('delete')}
-                            className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      {isAdmin && (
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(flag)}
+                              aria-label={t('edit')}
+                              className="p-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === flag.id}
+                              onClick={() => void handleDelete(flag)}
+                              aria-label={t('delete')}
+                              className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -501,7 +624,7 @@ export function FeatureFlagsView({ flags, loading }: Props) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="ng-btn-primary"
                 >
                   {saving ? t('saving') : t('save')}
                 </button>
